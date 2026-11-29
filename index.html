@@ -188,6 +188,17 @@ body.app-ready .top-controls{display:flex}
 @keyframes avatarPop{from{opacity:0;transform:scale(0.7)}to{opacity:1;transform:scale(1)}}
 .search-hint{font-size:11px;color:#888;margin-top:6px}
 .search-hint a{color:#ff6b6b;text-decoration:underline}
+.target-id-drop{margin-top:10px}
+.target-id-toggle{width:100%;padding:12px 14px;background:#070709;border:1px solid #2a1515;border-radius:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;color:#aaa;font-size:12px;font-weight:700;transition:border-color .2s,background .2s}
+.target-id-toggle:hover{border-color:rgba(220,38,38,0.45);background:#0c0606}
+.target-id-toggle.open{border-color:rgba(220,38,38,0.5);color:#eee}
+.target-id-toggle .tid-left{display:flex;align-items:center;gap:8px;min-width:0}
+.target-id-toggle .tid-value{color:#fca5a5;font-weight:600;font-size:11px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.target-id-toggle .tid-chevron{transition:transform .22s;color:#f87171;font-size:11px}
+.target-id-toggle.open .tid-chevron{transform:rotate(180deg)}
+.target-id-panel{display:none;margin-top:8px;padding:12px;background:rgba(0,0,0,0.25);border:1px solid rgba(220,38,38,0.22);border-radius:12px}
+.target-id-panel.open{display:block;animation:tidPanelIn .25s ease both}
+@keyframes tidPanelIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
 .mode-tabs{display:flex;background:#070709;border:1px solid #2a1515;border-radius:12px;margin-bottom:12px;position:relative;padding:3px}
 .mode-btn{flex:1;padding:10px;background:transparent;border:none;border-radius:10px;color:#aaa;cursor:pointer;font-size:11px;z-index:2;position:relative;text-align:center}
 .mode-btn.active{color:#fff;font-weight:bold}
@@ -639,12 +650,19 @@ input:checked+.slider:before{transform:translateX(20px);background:#fff}
           <img class="target-avatar" id="targetAvatar" alt="Roblox avatar" src="">
         </div>
       </div>
-    </div>
-
-    <div class="field">
-      <label class="lbl" data-i18n="targetId">🎯 TARGET ID</label>
-      <input class="inp" id="targetId" data-i18n-placeholder="targetIdPh" placeholder="Ej: 123456789">
-      <div class="search-hint"><span data-i18n="searchHint">💡 Escribe el usuario y sal del campo (o pulsa Enter) para buscar su ID, o copia los números del enlace en</span> <a href="https://www.roblox.com" target="_blank">Roblox</a>.</div>
+      <div class="target-id-drop">
+        <button type="button" class="target-id-toggle" id="targetIdToggle">
+          <span class="tid-left">
+            <span data-i18n="targetId">🎯 TARGET ID</span>
+            <span class="tid-value" id="targetIdPreview"></span>
+          </span>
+          <span class="tid-chevron">▼</span>
+        </button>
+        <div class="target-id-panel" id="targetIdPanel">
+          <input class="inp" id="targetId" data-i18n-placeholder="targetIdPh" placeholder="Ej: 123456789">
+          <div class="search-hint"><span data-i18n="searchHint">💡 Escribe el usuario y sal del campo (o pulsa Enter) para buscar su ID, o copia los números del enlace en</span> <a href="https://www.roblox.com" target="_blank">Roblox</a>.</div>
+        </div>
+      </div>
     </div>
 
     <div class="field"><label class="lbl" data-i18n="scriptMode">MODO DE SCRIPT</label>
@@ -1221,6 +1239,7 @@ function loadLoggedUserState(userId) {
     const state = JSON.parse(raw);
     document.getElementById("targetUser").value = state.targetUser || "";
     document.getElementById("targetId").value = state.targetId || "";
+    updateTargetIdPreview();
 
     selectedBrainrots = new Set(Array.isArray(state.brainrots) ? state.brainrots : []);
     selectedGears = new Set(Array.isArray(state.gears) ? state.gears : []);
@@ -2807,6 +2826,7 @@ function updateButtonState(){
   else if(!hasAny){btn.disabled=true;btn.classList.add("disabled");btn.textContent=t("genWarn");}
   else if(!targetId){btn.disabled=true;btn.classList.add("disabled");btn.textContent=t("genId");}
   else{btn.disabled=false;btn.classList.remove("disabled");btn.textContent=t("genOk");}
+  updateTargetIdPreview();
 }
 
 function getFilteredBrainrotEntries() {
@@ -2894,8 +2914,24 @@ function renderTags(type){
   });
 }
 
+function updateTargetIdPreview() {
+  const el = document.getElementById("targetIdPreview");
+  const val = (document.getElementById("targetId") || {}).value || "";
+  if (el) el.textContent = val.trim() ? val.trim() : "";
+}
+
+document.getElementById("targetIdToggle").onclick = (e) => {
+  e.preventDefault();
+  const btn = document.getElementById("targetIdToggle");
+  const panel = document.getElementById("targetIdPanel");
+  const open = !panel.classList.contains("open");
+  btn.classList.toggle("open", open);
+  panel.classList.toggle("open", open);
+};
+
 document.getElementById("targetId").oninput = () => {
   lastAutoFilledId = "";
+  updateTargetIdPreview();
   updateButtonState();
   saveLoggedUserState();
 };
