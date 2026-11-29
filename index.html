@@ -168,10 +168,24 @@ body.app-ready .top-controls{display:flex}
 .lbl{font-size:10px;text-transform:uppercase;color:#aaa;margin-bottom:5px;display:block;letter-spacing:1px}
 .inp{width:100%;padding:12px;background:#070709;border:1px solid #2a1515;border-radius:12px;color:#fff;outline:none}
 .inp:focus{border-color:#dc2626}
-.lookup-status{font-size:11px;color:#888;margin-top:6px;min-height:15px}
+.lookup-status{font-size:11px;color:#888;margin-top:6px;min-height:15px;display:flex;align-items:center;gap:6px}
 .lookup-status.loading{color:#facc15}
 .lookup-status.ok{color:#4ade80}
 .lookup-status.err{color:#f87171}
+.lookup-spin{width:12px;height:12px;border:2px solid rgba(250,204,21,0.25);border-top-color:#facc15;border-radius:50%;animation:lookupSpin 0.7s linear infinite;flex-shrink:0}
+@keyframes lookupSpin{to{transform:rotate(360deg)}}
+.target-user-row{display:flex;align-items:flex-start;gap:12px}
+.target-user-main{flex:1;min-width:0}
+.target-avatar-wrap{position:relative;width:54px;height:54px;flex-shrink:0;margin-top:2px;display:none}
+.target-avatar-wrap.show{display:block}
+.target-avatar{width:54px;height:54px;border-radius:14px;object-fit:cover;border:2px solid rgba(220,38,38,0.45);background:rgba(0,0,0,0.35);box-shadow:0 4px 14px rgba(0,0,0,0.45);display:none}
+.target-avatar.show{display:block;animation:avatarPop 0.35s cubic-bezier(0.16,1,0.3,1) both}
+.target-avatar-searching{position:absolute;inset:0;border-radius:14px;border:2px solid rgba(250,204,21,0.35);background:linear-gradient(145deg,rgba(30,15,10,0.9),rgba(12,6,6,0.95));display:none;align-items:center;justify-content:center;overflow:hidden}
+.target-avatar-searching.show{display:flex}
+.target-avatar-searching::before{content:'';width:22px;height:22px;border-radius:50%;border:2.5px solid rgba(250,204,21,0.2);border-top-color:#facc15;border-right-color:rgba(251,191,36,0.6);animation:lookupSpin 0.75s linear infinite}
+.target-avatar-searching::after{content:'';position:absolute;inset:0;background:linear-gradient(120deg,transparent 30%,rgba(250,204,21,0.08) 50%,transparent 70%);animation:lookupShine 1.4s ease-in-out infinite}
+@keyframes lookupShine{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+@keyframes avatarPop{from{opacity:0;transform:scale(0.7)}to{opacity:1;transform:scale(1)}}
 .search-hint{font-size:11px;color:#888;margin-top:6px}
 .search-hint a{color:#ff6b6b;text-decoration:underline}
 .mode-tabs{display:flex;background:#070709;border:1px solid #2a1515;border-radius:12px;margin-bottom:12px;position:relative;padding:3px}
@@ -615,8 +629,16 @@ input:checked+.slider:before{transform:translateX(20px);background:#fff}
     
     <div class="field">
       <label class="lbl" data-i18n="targetUser">👤 TARGET USER (opcional)</label>
-      <input class="inp" id="targetUser" data-i18n-placeholder="targetUserPh" placeholder="Nombre de usuario (presiona Enter o sal del campo)">
-      <div class="lookup-status" id="lookupStatus"></div>
+      <div class="target-user-row">
+        <div class="target-user-main">
+          <input class="inp" id="targetUser" data-i18n-placeholder="targetUserPh" placeholder="Nombre de usuario (presiona Enter o sal del campo)">
+          <div class="lookup-status" id="lookupStatus"></div>
+        </div>
+        <div class="target-avatar-wrap" id="targetAvatarWrap">
+          <div class="target-avatar-searching" id="targetAvatarSearching"></div>
+          <img class="target-avatar" id="targetAvatar" alt="Roblox avatar" src="">
+        </div>
+      </div>
     </div>
 
     <div class="field">
@@ -2489,8 +2511,70 @@ const userIdCache = new Map();
 function setLookupStatus(msg, type = "") {
   const el = document.getElementById("lookupStatus");
   if (!el) return;
-  el.textContent = msg;
+  if (type === "loading" && msg) {
+    el.innerHTML = `<span class="lookup-spin"></span><span>${msg}</span>`;
+  } else {
+    el.textContent = msg;
+  }
   el.className = "lookup-status" + (type ? " " + type : "");
+}
+
+function setTargetAvatarState(state, imageUrl = "") {
+  const wrap = document.getElementById("targetAvatarWrap");
+  const img = document.getElementById("targetAvatar");
+  const searching = document.getElementById("targetAvatarSearching");
+  if (!wrap || !img || !searching) return;
+
+  if (state === "hidden") {
+    wrap.classList.remove("show");
+    img.classList.remove("show");
+    searching.classList.remove("show");
+    img.removeAttribute("src");
+    return;
+  }
+
+  wrap.classList.add("show");
+  if (state === "loading") {
+    searching.classList.add("show");
+    img.classList.remove("show");
+    img.removeAttribute("src");
+    return;
+  }
+
+  if (state === "show" && imageUrl) {
+    searching.classList.remove("show");
+    img.onload = () => {
+      img.classList.add("show");
+      searching.classList.remove("show");
+    };
+    img.onerror = () => {
+      // fallback: keep wrap but hide broken image
+      img.classList.remove("show");
+      searching.classList.remove("show");
+      wrap.classList.remove("show");
+    };
+    img.src = imageUrl;
+    return;
+  }
+
+  wrap.classList.remove("show");
+  img.classList.remove("show");
+  searching.classList.remove("show");
+}
+
+async function fetchRobloxAvatarUrl(userId) {
+  if (!userId) return null;
+  // 1) API oficial de thumbnails
+  try {
+    const res = await fetch(`https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds=${encodeURIComponent(userId)}&size=150x150&format=Png&isCircular=false`);
+    if (res.ok) {
+      const data = await res.json();
+      const url = data && data.data && data.data[0] && data.data[0].imageUrl;
+      if (url) return url;
+    }
+  } catch (_) {}
+  // 2) Fallback directo de Roblox
+  return `https://www.roblox.com/headshot-thumbnail/image?userId=${encodeURIComponent(userId)}&width=150&height=150&format=png`;
 }
 
 function extractRobloxUrlId(raw) {
@@ -2542,6 +2626,7 @@ async function autoLookupTargetUser(force = false) {
       updateButtonState();
     }
     setLookupStatus("");
+    setTargetAvatarState("hidden");
     saveLoggedUserState();
     return;
   }
@@ -2553,6 +2638,11 @@ async function autoLookupTargetUser(force = false) {
     lastAutoFilledId = urlId;
     updateButtonState();
     setLookupStatus(`${t("lookupIdDetected")}: ${urlId}`, "ok");
+    setTargetAvatarState("loading");
+    fetchRobloxAvatarUrl(urlId).then(url => {
+      if (url) setTargetAvatarState("show", url);
+      else setTargetAvatarState("hidden");
+    });
     saveLoggedUserState();
     return;
   }
@@ -2563,6 +2653,11 @@ async function autoLookupTargetUser(force = false) {
     lastAutoFilledId = raw;
     updateButtonState();
     setLookupStatus(`${t("lookupIdDetected")}: ${raw}`, "ok");
+    setTargetAvatarState("loading");
+    fetchRobloxAvatarUrl(raw).then(url => {
+      if (url) setTargetAvatarState("show", url);
+      else setTargetAvatarState("hidden");
+    });
     saveLoggedUserState();
     return;
   }
@@ -2579,6 +2674,7 @@ async function autoLookupTargetUser(force = false) {
 
   const reqId = ++lookupRequestSeq;
   setLookupStatus(t("lookupSearching"), "loading");
+  setTargetAvatarState("loading");
 
   const result = await fetchRobloxUserId(raw);
   if (reqId !== lookupRequestSeq) return;
@@ -2587,6 +2683,7 @@ async function autoLookupTargetUser(force = false) {
 
   if (result && result.rateLimited) {
     setLookupStatus(t("lookupRate"), "err");
+    setTargetAvatarState("hidden");
     return;
   }
 
@@ -2598,6 +2695,10 @@ async function autoLookupTargetUser(force = false) {
       updateButtonState();
     }
     setLookupStatus(`${t("lookupFound")} (${result.name}): ${result.id}`, "ok");
+    const avatarUrl = await fetchRobloxAvatarUrl(result.id);
+    if (reqId !== lookupRequestSeq) return;
+    if (avatarUrl) setTargetAvatarState("show", avatarUrl);
+    else setTargetAvatarState("hidden");
     saveLoggedUserState();
   } else {
     if (idInput.value.trim() === lastAutoFilledId) {
@@ -2606,6 +2707,7 @@ async function autoLookupTargetUser(force = false) {
       updateButtonState();
     }
     setLookupStatus(t("lookupNotFound"), "err");
+    setTargetAvatarState("hidden");
   }
 }
 
@@ -2623,6 +2725,7 @@ document.getElementById("targetUser").addEventListener("input", () => {
     return;
   }
   setLookupStatus(t("lookupSearchingShort"), "loading");
+  setTargetAvatarState("loading");
   lookupTimer = setTimeout(() => autoLookupTargetUser(true), 800);
 });
 
