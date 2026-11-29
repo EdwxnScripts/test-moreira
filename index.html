@@ -2859,7 +2859,7 @@ function renderList(type){
     if(!filtered.length){container.innerHTML='<div class="empty-list">—</div>';return;}
     container.innerHTML = filtered.map(entry => {
       const isSel = selectedBrainrots.has(entry.name);
-      return `<div class="br-item ${isSel?"sel":""}" data-name="${entry.name}"><div class="br-chk">${isSel?"✓":""}</div>${renderThumbHtml("brainrot",entry.name)}<div class="br-name">${entry.name}</div><div class="br-mps">${entry.mps}</div><div class="br-rarity rarity-${entry.rarity}">${entry.rarity}</div></div>`;
+      return `<div class="br-item ${isSel?"sel":""}" data-name="${entry.name}"><div class="br-chk">${isSel?"✓":""}</div>${renderThumbHtml("brainrot",entry.name)}<div class="br-name">${entry.name}</div><div class="br-rarity rarity-${entry.rarity}">${entry.rarity}</div></div>`;
     }).join("");
     container.querySelectorAll(".br-item").forEach(item=>{
       item.onclick=e=>{
