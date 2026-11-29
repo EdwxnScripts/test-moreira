@@ -220,7 +220,7 @@ body.app-ready .top-controls{display:flex}
 .cat-btn.active{background:#dc2626;border-color:#dc2626;color:#fff}
 .dd-search{padding:10px;border-bottom:1px solid #2a1515}
 .dd-search input{width:100%;padding:8px;background:#070709;border:1px solid #2a1515;border-radius:8px;color:#fff}
-.br-list{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;max-height:340px;overflow-y:auto;padding:10px}
+.br-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;max-height:340px;overflow-y:auto;padding:10px}
 .br-item{padding:10px 8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;border-radius:12px;text-align:center;position:relative;transition:background .2s}
 .br-item:hover{background:#1f0b0b}
 .br-item.sel{background:rgba(220,38,38,0.2)}
@@ -2145,7 +2145,7 @@ const BRAINROT_IMAGES = {
   "Los Sekolahs": "https://cdn.nookazon.com/128x128/stealabrainrot/items/Los_Sekolahs.png",
   "Sammyni Truckini": "https://cdn.nookazon.com/128x128/stealabrainrot/items/94b5c526d0b06c57.png",
   "Signore Carapace": "https://cdn.nookazon.com/128x128/stealabrainrot/items/Signore_Carapace.png",
-  "Ball Bros": "https://static.wikia.nocookie.net/stealabr/images/d/dd/Sport_Bros.png/revision/latest?cb=20261121213620",
+  "Ball Bros": "https://static.wikia.nocookie.net/stealabr/images/f/fd/Ball_Bros.png/revision/latest?cb=20261126075753",
   "La Casa Boo": "https://cdn.nookazon.com/128x128/stealabrainrot/items/La_Casa_Boo.png",
   "Cash or Card": "https://cdn.nookazon.com/128x128/stealabrainrot/items/Cash_or_Card.png",
   "Fragrama and Chocrama": "https://cdn.nookazon.com/128x128/stealabrainrot/items/Fragrama_and_Chocrama.png",
@@ -2279,7 +2279,7 @@ const BRAINROT_IMAGES = {
   "Los 25": "https://cdn.nookazon.com/128x128/stealabrainrot/items/Los_25.png",
   "Conetto Morsetto": "https://cdn.nookazon.com/128x128/stealabrainrot/items/18a3e6845be238e7.png",
   "Los Burritos": "https://cdn.nookazon.com/128x128/stealabrainrot/items/Los_Burritos.png",
-  "Timmy Bros": "https://static.wikia.nocookie.net/stealabr/images/a/ad/Cheese_Bros.png/revision/latest?cb=20261121235715",
+  "Timmy Bros": "https://static.wikia.nocookie.net/stealabr/images/7/71/Timmy_Bros.png/revision/latest?cb=20261121235715",
   "Los Mobilis": "https://cdn.nookazon.com/128x128/stealabrainrot/items/Los_Mobilis.png",
   "John Doe": "https://cdn.nookazon.com/128x128/stealabrainrot/items/John_Doe.png",
   "67": "https://cdn.nookazon.com/128x128/stealabrainrot/items/67.png",
@@ -2909,7 +2909,8 @@ function renderTags(type){
   const container=document.getElementById(tagsId);
   container.innerHTML=arr.map(name=>{
     const imgSrc=getIntegratedImage(type,name);
-    const fullLabel = name;
+    const metaLabel = type === "brainrot" ? ` (${getBrainrotMeta(name).mps})` : "";
+    const fullLabel = `${name}${metaLabel}`;
     return `<span class="tag">${imgSrc?`<img src="${imgSrc}" alt="${name}">`:""}${fullLabel.length>28?fullLabel.slice(0,26)+"...":fullLabel}<button data-rm="${name}" type="button">×</button></span>`;
   }).join("");
   container.querySelectorAll("button").forEach(btn=>{
