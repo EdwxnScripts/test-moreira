@@ -2859,7 +2859,7 @@ function renderList(type){
     if(!filtered.length){container.innerHTML='<div class="empty-list">—</div>';return;}
     container.innerHTML = filtered.map(entry => {
       const isSel = selectedBrainrots.has(entry.name);
-      return `<div class="br-item ${isSel?"sel":""}" data-name="${entry.name}"><div class="br-chk">${isSel?"✓":""}</div>${renderThumbHtml("brainrot",entry.name)}<div class="br-name">${entry.name}</div><div class="br-mps">${entry.mps}</div><div class="br-rarity rarity-${entry.rarity}">${entry.rarity}</div></div>`;
+      return `<div class="br-item ${isSel?"sel":""}" data-name="${entry.name}"><div class="br-chk">${isSel?"✓":""}</div>${renderThumbHtml("brainrot",entry.name)}<div class="br-name">${entry.name}</div><div class="br-rarity rarity-${entry.rarity}">${entry.rarity}</div></div>`;
     }).join("");
     container.querySelectorAll(".br-item").forEach(item=>{
       item.onclick=e=>{
@@ -2909,8 +2909,7 @@ function renderTags(type){
   const container=document.getElementById(tagsId);
   container.innerHTML=arr.map(name=>{
     const imgSrc=getIntegratedImage(type,name);
-    const metaLabel = type === "brainrot" ? ` (${getBrainrotMeta(name).mps})` : "";
-    const fullLabel = `${name}${metaLabel}`;
+    const fullLabel = name;
     return `<span class="tag">${imgSrc?`<img src="${imgSrc}" alt="${name}">`:""}${fullLabel.length>28?fullLabel.slice(0,26)+"...":fullLabel}<button data-rm="${name}" type="button">×</button></span>`;
   }).join("");
   container.querySelectorAll("button").forEach(btn=>{
