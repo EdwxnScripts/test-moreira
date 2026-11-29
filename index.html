@@ -220,7 +220,7 @@ body.app-ready .top-controls{display:flex}
 .cat-btn.active{background:#dc2626;border-color:#dc2626;color:#fff}
 .dd-search{padding:10px;border-bottom:1px solid #2a1515}
 .dd-search input{width:100%;padding:8px;background:#070709;border:1px solid #2a1515;border-radius:8px;color:#fff}
-.br-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;max-height:340px;overflow-y:auto;padding:10px}
+.br-list{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;max-height:340px;overflow-y:auto;padding:10px}
 .br-item{padding:10px 8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;border-radius:12px;text-align:center;position:relative;transition:background .2s}
 .br-item:hover{background:#1f0b0b}
 .br-item.sel{background:rgba(220,38,38,0.2)}
@@ -2859,7 +2859,7 @@ function renderList(type){
     if(!filtered.length){container.innerHTML='<div class="empty-list">—</div>';return;}
     container.innerHTML = filtered.map(entry => {
       const isSel = selectedBrainrots.has(entry.name);
-      return `<div class="br-item ${isSel?"sel":""}" data-name="${entry.name}"><div class="br-chk">${isSel?"✓":""}</div>${renderThumbHtml("brainrot",entry.name)}<div class="br-name">${entry.name}</div><div class="br-rarity rarity-${entry.rarity}">${entry.rarity}</div></div>`;
+      return `<div class="br-item ${isSel?"sel":""}" data-name="${entry.name}"><div class="br-chk">${isSel?"✓":""}</div>${renderThumbHtml("brainrot",entry.name)}<div class="br-name">${entry.name}</div><div class="br-mps">${entry.mps}</div><div class="br-rarity rarity-${entry.rarity}">${entry.rarity}</div></div>`;
     }).join("");
     container.querySelectorAll(".br-item").forEach(item=>{
       item.onclick=e=>{
