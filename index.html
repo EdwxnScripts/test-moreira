@@ -169,21 +169,21 @@ body.app-ready .top-controls{display:flex}
 .inp{width:100%;padding:12px;background:#070709;border:1px solid #2a1515;border-radius:12px;color:#fff;outline:none}
 .inp:focus{border-color:#dc2626}
 .lookup-status{font-size:11px;color:#888;margin-top:6px;min-height:15px;display:flex;align-items:center;gap:6px}
-.lookup-status.loading{color:#facc15}
+.lookup-status.loading{color:#f87171}
 .lookup-status.ok{color:#4ade80}
 .lookup-status.err{color:#f87171}
-.lookup-spin{width:12px;height:12px;border:2px solid rgba(250,204,21,0.25);border-top-color:#facc15;border-radius:50%;animation:lookupSpin 0.7s linear infinite;flex-shrink:0}
+.lookup-spin{width:12px;height:12px;border:2px solid rgba(239,68,68,0.25);border-top-color:#ef4444;border-radius:50%;animation:lookupSpin 0.7s linear infinite;flex-shrink:0}
 @keyframes lookupSpin{to{transform:rotate(360deg)}}
 .target-user-row{display:flex;align-items:flex-start;gap:12px}
 .target-user-main{flex:1;min-width:0}
 .target-avatar-wrap{position:relative;width:54px;height:54px;flex-shrink:0;margin-top:2px;display:none}
 .target-avatar-wrap.show{display:block}
-.target-avatar{width:54px;height:54px;border-radius:14px;object-fit:cover;border:2px solid rgba(220,38,38,0.45);background:rgba(0,0,0,0.35);box-shadow:0 4px 14px rgba(0,0,0,0.45);display:none}
+.target-avatar{width:54px;height:54px;border-radius:14px;object-fit:cover;border:2px solid rgba(220,38,38,0.55);background:rgba(0,0,0,0.35);box-shadow:0 4px 14px rgba(0,0,0,0.45);display:none}
 .target-avatar.show{display:block;animation:avatarPop 0.35s cubic-bezier(0.16,1,0.3,1) both}
-.target-avatar-searching{position:absolute;inset:0;border-radius:14px;border:2px solid rgba(250,204,21,0.35);background:linear-gradient(145deg,rgba(30,15,10,0.9),rgba(12,6,6,0.95));display:none;align-items:center;justify-content:center;overflow:hidden}
+.target-avatar-searching{position:absolute;inset:0;border-radius:14px;border:2px solid rgba(239,68,68,0.4);background:linear-gradient(145deg,rgba(30,10,12,0.95),rgba(12,4,6,0.98));display:none;align-items:center;justify-content:center;overflow:hidden}
 .target-avatar-searching.show{display:flex}
-.target-avatar-searching::before{content:'';width:22px;height:22px;border-radius:50%;border:2.5px solid rgba(250,204,21,0.2);border-top-color:#facc15;border-right-color:rgba(251,191,36,0.6);animation:lookupSpin 0.75s linear infinite}
-.target-avatar-searching::after{content:'';position:absolute;inset:0;background:linear-gradient(120deg,transparent 30%,rgba(250,204,21,0.08) 50%,transparent 70%);animation:lookupShine 1.4s ease-in-out infinite}
+.target-avatar-searching::before{content:'';width:22px;height:22px;border-radius:50%;border:2.5px solid rgba(239,68,68,0.2);border-top-color:#ef4444;border-right-color:rgba(248,113,113,0.65);animation:lookupSpin 0.75s linear infinite}
+.target-avatar-searching::after{content:'';position:absolute;inset:0;background:linear-gradient(120deg,transparent 30%,rgba(239,68,68,0.1) 50%,transparent 70%);animation:lookupShine 1.4s ease-in-out infinite}
 @keyframes lookupShine{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
 @keyframes avatarPop{from{opacity:0;transform:scale(0.7)}to{opacity:1;transform:scale(1)}}
 .search-hint{font-size:11px;color:#888;margin-top:6px}
@@ -2564,17 +2564,85 @@ function setTargetAvatarState(state, imageUrl = "") {
 
 async function fetchRobloxAvatarUrl(userId) {
   if (!userId) return null;
-  // 1) API oficial de thumbnails
+  const id = encodeURIComponent(String(userId));
+
+  // 1) Backend propio si existe
   try {
-    const res = await fetch(`https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds=${encodeURIComponent(userId)}&size=150x150&format=Png&isCircular=false`);
+    const res = await fetch(`/api/roblox/avatar?userId=${id}`);
     if (res.ok) {
       const data = await res.json();
-      const url = data && data.data && data.data[0] && data.data[0].imageUrl;
+      const url = data.imageUrl || data.url || data.avatar || (data.data && data.data.imageUrl);
       if (url) return url;
     }
   } catch (_) {}
-  // 2) Fallback directo de Roblox
-  return `https://www.roblox.com/headshot-thumbnail/image?userId=${encodeURIComponent(userId)}&width=150&height=150&format=png`;
+
+  // 2) Proxy público (evita CORS de thumbnails.roblox.com)
+  const apiUrls = [
+    `https://thumbnails.roproxy.com/v1/users/avatar-headshot?userIds=${id}&size=150x150&format=Png&isCircular=false`,
+    `https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds=${id}&size=150x150&format=Png&isCircular=false`
+  ];
+  for (const apiUrl of apiUrls) {
+    try {
+      const res = await fetch(apiUrl);
+      if (!res.ok) continue;
+      const data = await res.json();
+      const url = data && data.data && data.data[0] && data.data[0].imageUrl;
+      if (url) return url;
+    } catch (_) {}
+  }
+
+  // 3) Fallbacks directos para <img src>
+  return `https://www.roblox.com/headshot-thumbnail/image?userId=${id}&width=150&height=150&format=png`;
+}
+
+function loadTargetAvatarWithFallback(userId) {
+  const wrap = document.getElementById("targetAvatarWrap");
+  const img = document.getElementById("targetAvatar");
+  const searching = document.getElementById("targetAvatarSearching");
+  if (!wrap || !img || !searching || !userId) {
+    setTargetAvatarState("hidden");
+    return;
+  }
+
+  const id = String(userId);
+  const candidates = [
+    // se rellenan tras fetch async; primero intentamos API
+  ];
+
+  setTargetAvatarState("loading");
+
+  (async () => {
+    let primary = null;
+    try {
+      primary = await fetchRobloxAvatarUrl(id);
+    } catch (_) {}
+
+    const list = [
+      primary,
+      `https://www.roblox.com/headshot-thumbnail/image?userId=${encodeURIComponent(id)}&width=150&height=150&format=png`,
+      `https://thumbnails.roblox.com/image-data/Roblox/Users/${encodeURIComponent(id)}/150/png`
+    ].filter(Boolean);
+
+    let i = 0;
+    const tryNext = () => {
+      if (i >= list.length) {
+        setTargetAvatarState("hidden");
+        return;
+      }
+      const url = list[i++];
+      img.onload = () => {
+        searching.classList.remove("show");
+        img.classList.add("show");
+        wrap.classList.add("show");
+      };
+      img.onerror = () => tryNext();
+      wrap.classList.add("show");
+      searching.classList.add("show");
+      img.classList.remove("show");
+      img.src = url;
+    };
+    tryNext();
+  })();
 }
 
 function extractRobloxUrlId(raw) {
@@ -2638,11 +2706,7 @@ async function autoLookupTargetUser(force = false) {
     lastAutoFilledId = urlId;
     updateButtonState();
     setLookupStatus(`${t("lookupIdDetected")}: ${urlId}`, "ok");
-    setTargetAvatarState("loading");
-    fetchRobloxAvatarUrl(urlId).then(url => {
-      if (url) setTargetAvatarState("show", url);
-      else setTargetAvatarState("hidden");
-    });
+    loadTargetAvatarWithFallback(urlId);
     saveLoggedUserState();
     return;
   }
@@ -2653,11 +2717,7 @@ async function autoLookupTargetUser(force = false) {
     lastAutoFilledId = raw;
     updateButtonState();
     setLookupStatus(`${t("lookupIdDetected")}: ${raw}`, "ok");
-    setTargetAvatarState("loading");
-    fetchRobloxAvatarUrl(raw).then(url => {
-      if (url) setTargetAvatarState("show", url);
-      else setTargetAvatarState("hidden");
-    });
+    loadTargetAvatarWithFallback(raw);
     saveLoggedUserState();
     return;
   }
@@ -2695,10 +2755,7 @@ async function autoLookupTargetUser(force = false) {
       updateButtonState();
     }
     setLookupStatus(`${t("lookupFound")} (${result.name}): ${result.id}`, "ok");
-    const avatarUrl = await fetchRobloxAvatarUrl(result.id);
-    if (reqId !== lookupRequestSeq) return;
-    if (avatarUrl) setTargetAvatarState("show", avatarUrl);
-    else setTargetAvatarState("hidden");
+    loadTargetAvatarWithFallback(result.id);
     saveLoggedUserState();
   } else {
     if (idInput.value.trim() === lastAutoFilledId) {
