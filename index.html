@@ -489,6 +489,36 @@ input:checked+.slider:before{transform:translateX(20px);background:#fff}
 .profile-scripts-panel .history-item{margin:0;background:rgba(255,255,255,0.025);border-color:rgba(220,38,38,0.2)}
 .profile-scripts-panel .history-item:hover{border-color:rgba(220,38,38,0.4)}
 
+/* ===== TUTORIAL POST-LOGIN ===== */
+.tutorial-overlay{display:none;position:fixed;inset:0;z-index:600;background:rgba(0,0,0,0.82);backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:16px}
+.tutorial-overlay.open{display:flex}
+.tutorial-box{width:min(480px,100%);max-height:90vh;background:linear-gradient(165deg,rgba(26,10,12,0.98) 0%,rgba(12,5,6,0.99) 100%);border:1px solid rgba(220,38,38,0.45);border-radius:22px;box-shadow:0 28px 70px rgba(0,0,0,0.92),0 0 60px rgba(220,38,38,0.12);display:flex;flex-direction:column;overflow:hidden;animation:authBoxIn 0.45s cubic-bezier(0.16,1,0.3,1) both;position:relative}
+.tutorial-box::before{content:'';position:absolute;top:0;left:0;right:0;height:90px;background:linear-gradient(180deg,rgba(220,38,38,0.14) 0%,transparent 100%);pointer-events:none;z-index:0}
+.tutorial-header{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;padding:16px 18px 8px}
+.tutorial-header h3{margin:0;font-size:15px;color:#fff;font-weight:800;letter-spacing:-0.01em}
+.tutorial-step-count{font-size:12px;color:#f87171;font-weight:700}
+.tutorial-body{position:relative;z-index:1;padding:8px 20px 6px;overflow:auto;flex:1}
+.tutorial-icon{font-size:36px;text-align:center;margin-bottom:10px;line-height:1}
+.tutorial-title{font-size:18px;font-weight:800;color:#fff;text-align:center;margin-bottom:10px;letter-spacing:-0.02em}
+.tutorial-desc{font-size:13.5px;color:#bbb;line-height:1.55;text-align:center;margin-bottom:6px}
+.tutorial-list{list-style:none;padding:0;margin:12px 0 0;display:flex;flex-direction:column;gap:8px}
+.tutorial-list li{background:rgba(255,255,255,0.03);border:1px solid rgba(220,38,38,0.18);border-radius:12px;padding:10px 12px;font-size:12.5px;color:#ddd;display:flex;align-items:flex-start;gap:10px;line-height:1.4}
+.tutorial-list li span.t-num{flex-shrink:0;width:22px;height:22px;border-radius:50%;background:rgba(220,38,38,0.25);border:1px solid rgba(220,38,38,0.45);color:#fca5a5;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.tutorial-footer{position:relative;z-index:1;padding:14px 18px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid rgba(220,38,38,0.2);margin-top:8px}
+.tutorial-dots{display:flex;gap:6px;align-items:center}
+.tutorial-dot{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,0.15);transition:all .25s}
+.tutorial-dot.active{background:#ef4444;box-shadow:0 0 8px rgba(239,68,68,0.5);transform:scale(1.15)}
+.tutorial-btns{display:flex;gap:8px}
+.tutorial-btn{padding:9px 16px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;border:1px solid transparent;transition:.2s}
+.tutorial-btn.skip{background:transparent;border-color:rgba(255,255,255,0.12);color:#999}
+.tutorial-btn.skip:hover{border-color:rgba(255,255,255,0.25);color:#ddd}
+.tutorial-btn.next{background:linear-gradient(135deg,#dc2626,#991b1b);color:#fff;border-color:rgba(255,120,120,0.3)}
+.tutorial-btn.next:hover{filter:brightness(1.08);transform:translateY(-1px);box-shadow:0 6px 18px rgba(220,38,38,0.35)}
+.tutorial-btn.prev{background:rgba(255,255,255,0.05);border-color:rgba(255,255,255,0.12);color:#ccc}
+.tutorial-btn.prev:hover{background:rgba(255,255,255,0.09);color:#fff}
+.tutorial-dontshow{display:flex;align-items:center;gap:7px;font-size:11.5px;color:#888;cursor:pointer;user-select:none;margin-top:4px}
+.tutorial-dontshow input{accent-color:#dc2626;width:14px;height:14px;cursor:pointer}
+
 </style>
 </head>
 <body>
@@ -574,6 +604,29 @@ input:checked+.slider:before{transform:translateX(20px);background:#fff}
         <div class="profile-scripts-panel" id="profileScriptsPanel"></div>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- TUTORIAL POST-LOGIN -->
+<div class="tutorial-overlay" id="tutorialOverlay">
+  <div class="tutorial-box">
+    <div class="tutorial-header">
+      <h3 id="tutorialHeaderTitle">Tutorial</h3>
+      <span class="tutorial-step-count" id="tutorialStepCount">1 / 7</span>
+    </div>
+    <div class="tutorial-body" id="tutorialBody"></div>
+    <div class="tutorial-footer">
+      <div class="tutorial-dots" id="tutorialDots"></div>
+      <div class="tutorial-btns">
+        <button type="button" class="tutorial-btn prev" id="tutorialPrevBtn" style="display:none">Anterior</button>
+        <button type="button" class="tutorial-btn skip" id="tutorialSkipBtn">Saltar</button>
+        <button type="button" class="tutorial-btn next" id="tutorialNextBtn">Siguiente</button>
+      </div>
+    </div>
+    <label class="tutorial-dontshow" style="padding:0 18px 14px;margin:0">
+      <input type="checkbox" id="tutorialDontShow">
+      <span>No volver a mostrar este tutorial</span>
+    </label>
   </div>
 </div>
 
@@ -1271,6 +1324,155 @@ function getDiscordAvatarUrl(user) {
   return `https://cdn.discordapp.com/embed/avatars/${index}.png`;
 }
 
+/* ===== TUTORIAL POST-LOGIN ===== */
+const TUTORIAL_STEPS = [
+  {
+    icon: "👋",
+    title: "¡Bienvenido a WXNAD MOREIRA!",
+    desc: "Este tutorial te explica cómo usar todas las funciones del generador de scripts. Puedes saltarlo cuando quieras.",
+    items: [
+      "Solo toma unos segundos",
+      "Puedes marcarlo para no volver a verlo",
+      "También puedes reabrirlo desde tu perfil más adelante"
+    ]
+  },
+  {
+    icon: "📡",
+    title: "Webhook de Discord",
+    desc: "El campo WEBHOOK es opcional pero muy útil.",
+    items: [
+      "Pega aquí la URL de un webhook de Discord",
+      "El script enviará notificaciones cuando detecte targets",
+      "Si lo dejas vacío, el script funciona igual sin notificaciones"
+    ]
+  },
+  {
+    icon: "👤",
+    title: "Target User / Target ID",
+    desc: "Aquí defines a quién va dirigido el script.",
+    items: [
+      "Escribe el nombre de usuario de Roblox y pulsa Enter o sal del campo",
+      "El sistema buscará automáticamente su ID y mostrará el avatar",
+      "También puedes abrir «Target ID» y pegar el número directamente",
+      "Sin un Target ID válido no se puede generar el script"
+    ]
+  },
+  {
+    icon: "⚙️",
+    title: "Modo de Script",
+    desc: "Elige cómo quieres que se ejecute el script.",
+    items: [
+      "NO-GUI → Solo lógica (recomendado)",
+      "AUTO-CODE → Incluye auto-code",
+      "DUEL → Modo duelo",
+      "ZL FAKE LOGS → Logs falsos",
+      "CUSTOM → Pega tu propio loader/UI"
+    ]
+  },
+  {
+    icon: "🎯",
+    title: "Brainrots, Gears y Bases",
+    desc: "Selecciona los targets que quieres capturar.",
+    items: [
+      "Abre cada sección y marca los que quieras",
+      "Puedes filtrar por m/s en Brainrots (ej: 50m)",
+      "Usa «Seleccionar Todos» o busca por nombre",
+      "Debes elegir al menos uno (brainrot, gear o base)"
+    ]
+  },
+  {
+    icon: "🔧",
+    title: "Opciones Loadstring",
+    desc: "Mejora y protege el script generado.",
+    items: [
+      "Pastefy / Luarmor US → Sube el script y genera un loadstring corto",
+      "Anti Leave → Protección contra leave",
+      "Ofuscar → Ofuscación real con WeAreDevs",
+      "Fake Key → Añade una script_key falsa (requiere Pastefy o Luarmor)"
+    ]
+  },
+  {
+    icon: "✨",
+    title: "Generar y más",
+    desc: "Cuando todo esté listo, pulsa el botón grande.",
+    items: [
+      "El botón se activa solo si tienes Target ID + al menos un target",
+      "Debes estar en el servidor de Discord requerido",
+      "Arriba a la izquierda: tu perfil, idioma y Guardado Automático",
+      "Desde el perfil puedes ver el historial de scripts generados"
+    ]
+  }
+];
+
+let tutorialStep = 0;
+
+function showTutorial(force = false) {
+  if (!force && localStorage.getItem("wxnad_tutorial_done") === "1") return;
+  tutorialStep = 0;
+  const dontShow = document.getElementById("tutorialDontShow");
+  if (dontShow) dontShow.checked = false;
+  renderTutorialStep();
+  document.getElementById("tutorialOverlay").classList.add("open");
+}
+
+function hideTutorial() {
+  document.getElementById("tutorialOverlay").classList.remove("open");
+  const dontShow = document.getElementById("tutorialDontShow");
+  if (dontShow && dontShow.checked) {
+    localStorage.setItem("wxnad_tutorial_done", "1");
+  }
+}
+
+function renderTutorialStep() {
+  const step = TUTORIAL_STEPS[tutorialStep];
+  const total = TUTORIAL_STEPS.length;
+  document.getElementById("tutorialStepCount").textContent = `${tutorialStep + 1} / ${total}`;
+  document.getElementById("tutorialHeaderTitle").textContent = "Tutorial";
+
+  let itemsHtml = "";
+  if (step.items && step.items.length) {
+    itemsHtml = `<ul class="tutorial-list">${step.items.map((txt, i) =>
+      `<li><span class="t-num">${i + 1}</span><span>${txt}</span></li>`
+    ).join("")}</ul>`;
+  }
+
+  document.getElementById("tutorialBody").innerHTML = `
+    <div class="tutorial-icon">${step.icon}</div>
+    <div class="tutorial-title">${step.title}</div>
+    <div class="tutorial-desc">${step.desc}</div>
+    ${itemsHtml}
+  `;
+
+  const dots = document.getElementById("tutorialDots");
+  dots.innerHTML = TUTORIAL_STEPS.map((_, i) =>
+    `<span class="tutorial-dot${i === tutorialStep ? " active" : ""}"></span>`
+  ).join("");
+
+  const prevBtn = document.getElementById("tutorialPrevBtn");
+  const nextBtn = document.getElementById("tutorialNextBtn");
+  const skipBtn = document.getElementById("tutorialSkipBtn");
+
+  prevBtn.style.display = tutorialStep === 0 ? "none" : "inline-flex";
+  nextBtn.textContent = tutorialStep === total - 1 ? "¡Entendido!" : "Siguiente";
+  skipBtn.style.display = tutorialStep === total - 1 ? "none" : "inline-flex";
+}
+
+document.getElementById("tutorialNextBtn").onclick = () => {
+  if (tutorialStep < TUTORIAL_STEPS.length - 1) {
+    tutorialStep++;
+    renderTutorialStep();
+  } else {
+    hideTutorial();
+  }
+};
+document.getElementById("tutorialPrevBtn").onclick = () => {
+  if (tutorialStep > 0) {
+    tutorialStep--;
+    renderTutorialStep();
+  }
+};
+document.getElementById("tutorialSkipBtn").onclick = () => hideTutorial();
+
 function setAuthenticatedUser(user) {
   localStorage.setItem("wxnad_discord_user", JSON.stringify(user));
   userInRequiredServer = user && user.inServer === true;
@@ -1288,6 +1490,9 @@ function setAuthenticatedUser(user) {
 
   loadLoggedUserState(user.id);
   updateButtonState();
+
+  // Mostrar tutorial después de un pequeño delay
+  setTimeout(() => showTutorial(false), 700);
 }
 
 function logoutDiscord() {
