@@ -516,8 +516,14 @@ input:checked+.slider:before{transform:translateX(20px);background:#fff}
 .tutorial-btn.next:hover{filter:brightness(1.08);transform:translateY(-1px);box-shadow:0 6px 18px rgba(220,38,38,0.35)}
 .tutorial-btn.prev{background:rgba(255,255,255,0.05);border-color:rgba(255,255,255,0.12);color:#ccc}
 .tutorial-btn.prev:hover{background:rgba(255,255,255,0.09);color:#fff}
-.tutorial-dontshow{display:flex;align-items:center;gap:7px;font-size:11.5px;color:#888;cursor:pointer;user-select:none;margin-top:4px}
+.tutorial-dontshow{display:flex;align-items:center;gap:7px;font-size:11.5px;color:#888;cursor:pointer;user-select:none}
 .tutorial-dontshow input{accent-color:#dc2626;width:14px;height:14px;cursor:pointer}
+.tutorial-lang-grid{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.tutorial-lang-btn{display:flex;align-items:center;gap:14px;padding:14px 16px;background:rgba(255,255,255,0.03);border:1px solid rgba(220,38,38,0.25);border-radius:14px;cursor:pointer;transition:.2s;color:#eee;font-size:14px;font-weight:700}
+.tutorial-lang-btn:hover{background:rgba(220,38,38,0.12);border-color:rgba(220,38,38,0.5);transform:translateY(-1px)}
+.tutorial-lang-btn img{width:32px;height:32px;border-radius:50%;object-fit:cover;flex-shrink:0}
+.tutorial-lang-btn .lang-meta{display:flex;flex-direction:column;gap:2px}
+.tutorial-lang-btn .lang-meta span:last-child{font-size:11px;color:#888;font-weight:500}
 
 </style>
 </head>
@@ -612,7 +618,7 @@ input:checked+.slider:before{transform:translateX(20px);background:#fff}
   <div class="tutorial-box">
     <div class="tutorial-header">
       <h3 id="tutorialHeaderTitle">Tutorial</h3>
-      <span class="tutorial-step-count" id="tutorialStepCount">1 / 7</span>
+      <span class="tutorial-step-count" id="tutorialStepCount">1 / 8</span>
     </div>
     <div class="tutorial-body" id="tutorialBody"></div>
     <div class="tutorial-footer">
@@ -625,7 +631,7 @@ input:checked+.slider:before{transform:translateX(20px);background:#fff}
     </div>
     <label class="tutorial-dontshow" style="padding:0 18px 14px;margin:0">
       <input type="checkbox" id="tutorialDontShow">
-      <span>No volver a mostrar este tutorial</span>
+      <span id="tutorialDontShowLabel">No volver a mostrar este tutorial</span>
     </label>
   </div>
 </div>
@@ -1325,86 +1331,74 @@ function getDiscordAvatarUrl(user) {
 }
 
 /* ===== TUTORIAL POST-LOGIN ===== */
-const TUTORIAL_STEPS = [
-  {
-    icon: "👋",
-    title: "¡Bienvenido a WXNAD MOREIRA!",
-    desc: "Este tutorial te explica cómo usar todas las funciones del generador de scripts. Puedes saltarlo cuando quieras.",
-    items: [
-      "Solo toma unos segundos",
-      "Puedes marcarlo para no volver a verlo",
-      "También puedes reabrirlo desde tu perfil más adelante"
+const TUTORIAL_I18N = {
+  es: {
+    header: "Tutorial",
+    skip: "Saltar",
+    prev: "Anterior",
+    next: "Siguiente",
+    done: "¡Entendido!",
+    dontShow: "No volver a mostrar este tutorial",
+    langTitle: "Selecciona tu idioma de preferencia",
+    langDesc: "Elige el idioma en el que quieres ver la página y el tutorial.",
+    steps: [
+      { icon: "📢", title: "¡Únete al Discord!", desc: "Para poder generar scripts es obligatorio estar en nuestro servidor de Discord.", items: ["Sin estar en el servidor el botón de generar permanecerá bloqueado", "Entra al servidor con el enlace que aparece en la página", "Una vez dentro, vuelve a iniciar sesión si es necesario", "Solo los miembros del servidor pueden usar el generador"] },
+      { icon: "👋", title: "¡Bienvenido a WXNAD MOREIRA!", desc: "Este tutorial te explica cómo usar todas las funciones del generador de scripts.", items: ["Solo toma unos segundos", "Puedes marcarlo para no volver a verlo", "También puedes cambiar el idioma en cualquier momento"] },
+      { icon: "📡", title: "Webhook de Discord", desc: "El campo WEBHOOK es opcional pero muy útil.", items: ["Pega aquí la URL de un webhook de Discord", "El script enviará notificaciones cuando detecte targets", "Si lo dejas vacío, el script funciona igual sin notificaciones"] },
+      { icon: "👤", title: "Target User / Target ID", desc: "Aquí defines a quién va dirigido el script.", items: ["Escribe el nombre de usuario de Roblox y pulsa Enter o sal del campo", "El sistema buscará automáticamente su ID y mostrará el avatar", "También puedes abrir «Target ID» y pegar el número directamente", "Sin un Target ID válido no se puede generar el script"] },
+      { icon: "⚙️", title: "Modo de Script", desc: "Elige cómo quieres que se ejecute el script.", items: ["NO-GUI → Solo lógica (recomendado)", "AUTO-CODE → Incluye auto-code", "DUEL → Modo duelo", "ZL FAKE LOGS → Logs falsos", "CUSTOM → Pega tu propio loader/UI"] },
+      { icon: "🎯", title: "Brainrots, Gears y Bases", desc: "Selecciona los targets que quieres capturar.", items: ["Abre cada sección y marca los que quieras", "Puedes filtrar por m/s en Brainrots (ej: 50m)", "Usa «Seleccionar Todos» o busca por nombre", "Debes elegir al menos uno (brainrot, gear o base)"] },
+      { icon: "🔧", title: "Opciones Loadstring", desc: "Mejora y protege el script generado.", items: ["Pastefy / Luarmor US → Sube el script y genera un loadstring corto", "Anti Leave → Protección contra leave", "Ofuscar → Ofuscación real con WeAreDevs", "Fake Key → Añade una script_key falsa (requiere Pastefy o Luarmor)"] },
+      { icon: "✨", title: "Generar y más", desc: "Cuando todo esté listo, pulsa el botón grande.", items: ["El botón se activa solo si tienes Target ID + al menos un target", "Debes estar en el servidor de Discord requerido", "Arriba a la izquierda: tu perfil, idioma y Guardado Automático", "Desde el perfil puedes ver el historial de scripts generados"] }
     ]
   },
-  {
-    icon: "📡",
-    title: "Webhook de Discord",
-    desc: "El campo WEBHOOK es opcional pero muy útil.",
-    items: [
-      "Pega aquí la URL de un webhook de Discord",
-      "El script enviará notificaciones cuando detecte targets",
-      "Si lo dejas vacío, el script funciona igual sin notificaciones"
+  en: {
+    header: "Tutorial",
+    skip: "Skip",
+    prev: "Previous",
+    next: "Next",
+    done: "Got it!",
+    dontShow: "Don't show this tutorial again",
+    langTitle: "Select your preferred language",
+    langDesc: "Choose the language you want to use for the page and the tutorial.",
+    steps: [
+      { icon: "📢", title: "Join the Discord!", desc: "To generate scripts you must be in our Discord server.", items: ["Without being in the server the generate button will stay locked", "Join the server using the link shown on the page", "Once inside, log in again if needed", "Only server members can use the generator"] },
+      { icon: "👋", title: "Welcome to WXNAD MOREIRA!", desc: "This tutorial explains how to use every feature of the script generator.", items: ["It only takes a few seconds", "You can mark it so it won't show again", "You can also change the language anytime"] },
+      { icon: "📡", title: "Discord Webhook", desc: "The WEBHOOK field is optional but very useful.", items: ["Paste a Discord webhook URL here", "The script will send notifications when it finds targets", "If left empty, the script still works without notifications"] },
+      { icon: "👤", title: "Target User / Target ID", desc: "Here you define who the script is aimed at.", items: ["Type the Roblox username and press Enter or leave the field", "The system will automatically find the ID and show the avatar", "You can also open «Target ID» and paste the number directly", "Without a valid Target ID the script cannot be generated"] },
+      { icon: "⚙️", title: "Script Mode", desc: "Choose how you want the script to run.", items: ["NO-GUI → Logic only (recommended)", "AUTO-CODE → Includes auto-code", "DUEL → Duel mode", "ZL FAKE LOGS → Fake logs", "CUSTOM → Paste your own loader/UI"] },
+      { icon: "🎯", title: "Brainrots, Gears & Bases", desc: "Select the targets you want to capture.", items: ["Open each section and check what you want", "You can filter by m/s on Brainrots (e.g. 50m)", "Use «Select All» or search by name", "You must choose at least one (brainrot, gear or base)"] },
+      { icon: "🔧", title: "Loadstring Options", desc: "Improve and protect the generated script.", items: ["Pastefy / Luarmor US → Upload the script and get a short loadstring", "Anti Leave → Leave protection", "Obfuscate → Real obfuscation with WeAreDevs", "Fake Key → Adds a fake script_key (requires Pastefy or Luarmor)"] },
+      { icon: "✨", title: "Generate & more", desc: "When everything is ready, press the big button.", items: ["The button only activates if you have Target ID + at least one target", "You must be in the required Discord server", "Top left: your profile, language and Auto Save", "From the profile you can see the history of generated scripts"] }
     ]
   },
-  {
-    icon: "👤",
-    title: "Target User / Target ID",
-    desc: "Aquí defines a quién va dirigido el script.",
-    items: [
-      "Escribe el nombre de usuario de Roblox y pulsa Enter o sal del campo",
-      "El sistema buscará automáticamente su ID y mostrará el avatar",
-      "También puedes abrir «Target ID» y pegar el número directamente",
-      "Sin un Target ID válido no se puede generar el script"
-    ]
-  },
-  {
-    icon: "⚙️",
-    title: "Modo de Script",
-    desc: "Elige cómo quieres que se ejecute el script.",
-    items: [
-      "NO-GUI → Solo lógica (recomendado)",
-      "AUTO-CODE → Incluye auto-code",
-      "DUEL → Modo duelo",
-      "ZL FAKE LOGS → Logs falsos",
-      "CUSTOM → Pega tu propio loader/UI"
-    ]
-  },
-  {
-    icon: "🎯",
-    title: "Brainrots, Gears y Bases",
-    desc: "Selecciona los targets que quieres capturar.",
-    items: [
-      "Abre cada sección y marca los que quieras",
-      "Puedes filtrar por m/s en Brainrots (ej: 50m)",
-      "Usa «Seleccionar Todos» o busca por nombre",
-      "Debes elegir al menos uno (brainrot, gear o base)"
-    ]
-  },
-  {
-    icon: "🔧",
-    title: "Opciones Loadstring",
-    desc: "Mejora y protege el script generado.",
-    items: [
-      "Pastefy / Luarmor US → Sube el script y genera un loadstring corto",
-      "Anti Leave → Protección contra leave",
-      "Ofuscar → Ofuscación real con WeAreDevs",
-      "Fake Key → Añade una script_key falsa (requiere Pastefy o Luarmor)"
-    ]
-  },
-  {
-    icon: "✨",
-    title: "Generar y más",
-    desc: "Cuando todo esté listo, pulsa el botón grande.",
-    items: [
-      "El botón se activa solo si tienes Target ID + al menos un target",
-      "Debes estar en el servidor de Discord requerido",
-      "Arriba a la izquierda: tu perfil, idioma y Guardado Automático",
-      "Desde el perfil puedes ver el historial de scripts generados"
+  pt: {
+    header: "Tutorial",
+    skip: "Pular",
+    prev: "Anterior",
+    next: "Próximo",
+    done: "Entendi!",
+    dontShow: "Não mostrar este tutorial novamente",
+    langTitle: "Selecione seu idioma de preferência",
+    langDesc: "Escolha o idioma em que deseja ver a página e o tutorial.",
+    steps: [
+      { icon: "📢", title: "Entre no Discord!", desc: "Para gerar scripts é obrigatório estar no nosso servidor do Discord.", items: ["Sem estar no servidor o botão de gerar ficará bloqueado", "Entre no servidor pelo link que aparece na página", "Depois de entrar, faça login novamente se necessário", "Apenas membros do servidor podem usar o gerador"] },
+      { icon: "👋", title: "Bem-vindo ao WXNAD MOREIRA!", desc: "Este tutorial explica como usar todas as funções do gerador de scripts.", items: ["Leva apenas alguns segundos", "Você pode marcar para não ver novamente", "Também pode mudar o idioma a qualquer momento"] },
+      { icon: "📡", title: "Webhook do Discord", desc: "O campo WEBHOOK é opcional, mas muito útil.", items: ["Cole aqui a URL de um webhook do Discord", "O script enviará notificações quando detectar targets", "Se deixar vazio, o script funciona igualmente sem notificações"] },
+      { icon: "👤", title: "Target User / Target ID", desc: "Aqui você define para quem o script é direcionado.", items: ["Digite o nome de usuário do Roblox e pressione Enter ou saia do campo", "O sistema buscará automaticamente o ID e mostrará o avatar", "Você também pode abrir «Target ID» e colar o número diretamente", "Sem um Target ID válido o script não pode ser gerado"] },
+      { icon: "⚙️", title: "Modo do Script", desc: "Escolha como você quer que o script seja executado.", items: ["NO-GUI → Apenas lógica (recomendado)", "AUTO-CODE → Inclui auto-code", "DUEL → Modo duelo", "ZL FAKE LOGS → Logs falsos", "CUSTOM → Cole seu próprio loader/UI"] },
+      { icon: "🎯", title: "Brainrots, Gears e Bases", desc: "Selecione os targets que deseja capturar.", items: ["Abra cada seção e marque o que quiser", "Você pode filtrar por m/s em Brainrots (ex: 50m)", "Use «Selecionar Todos» ou busque por nome", "Você deve escolher pelo menos um (brainrot, gear ou base)"] },
+      { icon: "🔧", title: "Opções Loadstring", desc: "Melhore e proteja o script gerado.", items: ["Pastefy / Luarmor US → Envie o script e gere um loadstring curto", "Anti Leave → Proteção contra leave", "Ofuscar → Ofuscação real com WeAreDevs", "Fake Key → Adiciona uma script_key falsa (requer Pastefy ou Luarmor)"] },
+      { icon: "✨", title: "Gerar e mais", desc: "Quando tudo estiver pronto, clique no botão grande.", items: ["O botão só ativa se você tiver Target ID + pelo menos um target", "Você deve estar no servidor do Discord obrigatório", "Canto superior esquerdo: seu perfil, idioma e Salvamento Automático", "Pelo perfil você pode ver o histórico de scripts gerados"] }
     ]
   }
-];
+};
 
-let tutorialStep = 0;
+let tutorialStep = 0; // 0 = language selector, 1+ = content steps
+
+function getTutorialLang() {
+  return TUTORIAL_I18N[currentLang] || TUTORIAL_I18N.es;
+}
 
 function showTutorial(force = false) {
   if (!force && localStorage.getItem("wxnad_tutorial_done") === "1") return;
@@ -1424,41 +1418,83 @@ function hideTutorial() {
 }
 
 function renderTutorialStep() {
-  const step = TUTORIAL_STEPS[tutorialStep];
-  const total = TUTORIAL_STEPS.length;
+  const L = getTutorialLang();
+  const total = 1 + L.steps.length; // language + content steps
   document.getElementById("tutorialStepCount").textContent = `${tutorialStep + 1} / ${total}`;
-  document.getElementById("tutorialHeaderTitle").textContent = "Tutorial";
+  document.getElementById("tutorialHeaderTitle").textContent = L.header;
+  document.getElementById("tutorialDontShowLabel").textContent = L.dontShow;
+  document.getElementById("tutorialSkipBtn").textContent = L.skip;
+  document.getElementById("tutorialPrevBtn").textContent = L.prev;
 
-  let itemsHtml = "";
-  if (step.items && step.items.length) {
-    itemsHtml = `<ul class="tutorial-list">${step.items.map((txt, i) =>
-      `<li><span class="t-num">${i + 1}</span><span>${txt}</span></li>`
-    ).join("")}</ul>`;
-  }
-
-  document.getElementById("tutorialBody").innerHTML = `
-    <div class="tutorial-icon">${step.icon}</div>
-    <div class="tutorial-title">${step.title}</div>
-    <div class="tutorial-desc">${step.desc}</div>
-    ${itemsHtml}
-  `;
-
-  const dots = document.getElementById("tutorialDots");
-  dots.innerHTML = TUTORIAL_STEPS.map((_, i) =>
-    `<span class="tutorial-dot${i === tutorialStep ? " active" : ""}"></span>`
-  ).join("");
-
+  const body = document.getElementById("tutorialBody");
   const prevBtn = document.getElementById("tutorialPrevBtn");
   const nextBtn = document.getElementById("tutorialNextBtn");
   const skipBtn = document.getElementById("tutorialSkipBtn");
 
-  prevBtn.style.display = tutorialStep === 0 ? "none" : "inline-flex";
-  nextBtn.textContent = tutorialStep === total - 1 ? "¡Entendido!" : "Siguiente";
-  skipBtn.style.display = tutorialStep === total - 1 ? "none" : "inline-flex";
+  if (tutorialStep === 0) {
+    // Language selector
+    body.innerHTML = `
+      <div class="tutorial-icon">🌐</div>
+      <div class="tutorial-title">${L.langTitle}</div>
+      <div class="tutorial-desc">${L.langDesc}</div>
+      <div class="tutorial-lang-grid">
+        <button type="button" class="tutorial-lang-btn" data-lang="es">
+          <img src="https://flagcdn.com/w80/es.png" alt="ES">
+          <div class="lang-meta"><span>Español</span><span>España</span></div>
+        </button>
+        <button type="button" class="tutorial-lang-btn" data-lang="en">
+          <img src="https://flagcdn.com/w80/us.png" alt="EN">
+          <div class="lang-meta"><span>English</span><span>United States</span></div>
+        </button>
+        <button type="button" class="tutorial-lang-btn" data-lang="pt">
+          <img src="https://flagcdn.com/w80/br.png" alt="PT">
+          <div class="lang-meta"><span>Português</span><span>Brasil</span></div>
+        </button>
+      </div>
+    `;
+    body.querySelectorAll(".tutorial-lang-btn").forEach(btn => {
+      btn.onclick = () => {
+        currentLang = btn.dataset.lang;
+        localStorage.setItem("wxnad_lang", currentLang);
+        applyLang();
+        tutorialStep = 1;
+        renderTutorialStep();
+      };
+    });
+    prevBtn.style.display = "none";
+    nextBtn.style.display = "none";
+    skipBtn.style.display = "inline-flex";
+  } else {
+    const step = L.steps[tutorialStep - 1];
+    let itemsHtml = "";
+    if (step.items && step.items.length) {
+      itemsHtml = `<ul class="tutorial-list">${step.items.map((txt, i) =>
+        `<li><span class="t-num">${i + 1}</span><span>${txt}</span></li>`
+      ).join("")}</ul>`;
+    }
+    body.innerHTML = `
+      <div class="tutorial-icon">${step.icon}</div>
+      <div class="tutorial-title">${step.title}</div>
+      <div class="tutorial-desc">${step.desc}</div>
+      ${itemsHtml}
+    `;
+    prevBtn.style.display = "inline-flex";
+    nextBtn.style.display = "inline-flex";
+    nextBtn.textContent = tutorialStep === total - 1 ? L.done : L.next;
+    skipBtn.style.display = tutorialStep === total - 1 ? "none" : "inline-flex";
+  }
+
+  // dots
+  const dots = document.getElementById("tutorialDots");
+  dots.innerHTML = Array.from({ length: total }, (_, i) =>
+    `<span class="tutorial-dot${i === tutorialStep ? " active" : ""}"></span>`
+  ).join("");
 }
 
 document.getElementById("tutorialNextBtn").onclick = () => {
-  if (tutorialStep < TUTORIAL_STEPS.length - 1) {
+  const L = getTutorialLang();
+  const total = 1 + L.steps.length;
+  if (tutorialStep < total - 1) {
     tutorialStep++;
     renderTutorialStep();
   } else {
