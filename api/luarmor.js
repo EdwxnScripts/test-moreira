@@ -116,7 +116,7 @@ body{
 </head>
 <body>
 <div class="wrap">
-  <div class="title">Loadstring</div>
+  <div class="title">📜 Loadstring</div>
   <div class="card">
     <button class="copy" type="button" onclick="navigator.clipboard.writeText(document.getElementById('code').innerText)">Copy</button>
     <pre class="code" id="code"><span class="c-p">script_key</span> = <span class="c-str">""</span>; <span class="c-cm">-- A key might be required, if not, delete this line.</span>
