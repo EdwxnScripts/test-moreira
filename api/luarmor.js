@@ -33,7 +33,7 @@ export default async function handler(req, res) {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Loadstring</title>
+<title>📜Loadstring</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{
@@ -127,7 +127,7 @@ body{
   <div class="card">
     <button class="copy" type="button" onclick="navigator.clipboard.writeText(document.getElementById('code').innerText)">Copy</button>
     <pre class="code" id="code"><span class="c-p">script_key</span> = <span class="c-str">""</span>; <span class="c-cm">-- A key might be required, if not, delete this line.</span>
-<span class="c-fn">📜loadstring</span>(<span class="c-fn">game</span>:<span class="c-fn">HttpGet</span>(<span class="c-str">"${url}"</span>))()</pre>
+<span class="c-fn">loadstring</span>(<span class="c-fn">game</span>:<span class="c-fn">HttpGet</span>(<span class="c-str">"${url}"</span>))()</pre>
     <div class="scroll"><i></i></div>
   </div>
   <p class="foot">Contents can not be displayed on browser · <a href="https://luarmor.net" target="_blank" rel="noopener">https://luarmor.net</a></p>
