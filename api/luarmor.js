@@ -48,15 +48,11 @@ body{
 }
 .wrap{text-align:center;max-width:720px;width:100%}
 .title{
-  display:inline-flex;
-  align-items:center;
-  gap:8px;
   font-size:1.15rem;
   font-weight:600;
   color:#e8ecf4;
   margin-bottom:18px;
 }
-.title svg{width:22px;height:22px;opacity:.9}
 .card{
   position:relative;
   background:#151a2b;
@@ -120,10 +116,7 @@ body{
 </head>
 <body>
 <div class="wrap">
-  <div class="title">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
-    📜 Loadstring
-  </div>
+  <div class="title">Loadstring</div>
   <div class="card">
     <button class="copy" type="button" onclick="navigator.clipboard.writeText(document.getElementById('code').innerText)">Copy</button>
     <pre class="code" id="code"><span class="c-p">script_key</span> = <span class="c-str">""</span>; <span class="c-cm">-- A key might be required, if not, delete this line.</span>
