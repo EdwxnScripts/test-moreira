@@ -11,6 +11,7 @@ export default async function handler(req, res) {
 
     const clientId = process.env.DISCORD_CLIENT_ID;
     const clientSecret = process.env.DISCORD_CLIENT_SECRET;
+    const botToken = process.env.DISCORD_BOT_TOKEN;
 
     if (!clientId || !clientSecret) {
       return res.status(500).json({
@@ -59,14 +60,63 @@ export default async function handler(req, res) {
     // 4. Verificar si está en el servidor
     const inServer = Array.isArray(guilds) && guilds.some(g => String(g.id) === REQUIRED_GUILD_ID);
 
-    // 5. Devolver usuario + inServer
+    // 5. Obtener roles del miembro en el servidor (requiere DISCORD_BOT_TOKEN)
+    let roles = [];
+    let role = "";
+    let highestRole = "";
+
+    if (inServer && botToken) {
+      try {
+        const memberRes = await fetch(
+          `https://discord.com/api/guilds/${REQUIRED_GUILD_ID}/members/${userData.id}`,
+          { headers: { Authorization: `Bot ${botToken}` } }
+        );
+
+        if (memberRes.ok) {
+          const memberData = await memberRes.json();
+          const memberRoleIds = Array.isArray(memberData.roles) ? memberData.roles : [];
+
+          const rolesRes = await fetch(
+            `https://discord.com/api/guilds/${REQUIRED_GUILD_ID}/roles`,
+            { headers: { Authorization: `Bot ${botToken}` } }
+          );
+
+          if (rolesRes.ok) {
+            const guildRoles = await rolesRes.json();
+            if (Array.isArray(guildRoles)) {
+              const roleMap = new Map(
+                guildRoles.map(r => [String(r.id), r])
+              );
+
+              const resolved = memberRoleIds
+                .map(id => roleMap.get(String(id)))
+                .filter(Boolean)
+                .filter(r => r.name !== "@everyone")
+                .sort((a, b) => (b.position || 0) - (a.position || 0));
+
+              roles = resolved.map(r => r.name);
+              highestRole = roles[0] || "";
+              role = highestRole;
+            }
+          }
+        }
+      } catch (e) {
+        // Si falla la lectura de roles, no bloqueamos el login
+        console.error("Error obteniendo roles:", e);
+      }
+    }
+
+    // 6. Devolver usuario + inServer + rol
     return res.status(200).json({
       id: userData.id,
       username: userData.username,
       global_name: userData.global_name,
       avatar: userData.avatar,
       discriminator: userData.discriminator,
-      inServer: inServer
+      inServer: inServer,
+      role: role,
+      roles: roles,
+      highestRole: highestRole
     });
   } catch (err) {
     return res.status(500).json({ error: err.message || "Error interno" });
