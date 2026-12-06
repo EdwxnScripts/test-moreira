@@ -601,6 +601,10 @@ input:checked+.slider:before{transform:translateX(20px);background:#fff}
           <div class="profile-field-label" data-i18n="profileServer">Servidor requerido</div>
           <div class="profile-field-value" id="profileServerStatus">—</div>
         </div>
+        <div class="profile-field full">
+          <div class="profile-field-label" data-i18n="profileRole">Rol</div>
+          <div class="profile-field-value" id="profileRole">—</div>
+        </div>
       </div>
       <div class="profile-scripts-section">
         <button type="button" class="profile-scripts-toggle" id="profileScriptsToggle">
@@ -971,6 +975,8 @@ const I18N = {
     profileServer:"Servidor requerido",
     profileInServer:"Miembro del servidor",
     profileNotInServer:"No estás en el servidor",
+    profileRole:"Rol",
+    profileNoRole:"Sin rol",
     scriptsHistory:"Scripts Generados",
     historyEmpty:"No hay scripts generados todavía.",
     use:"Usar",
@@ -1061,6 +1067,8 @@ const I18N = {
     profileServer:"Required server",
     profileInServer:"Server member",
     profileNotInServer:"Not in the server",
+    profileRole:"Role",
+    profileNoRole:"No role",
     scriptsHistory:"Generated Scripts",
     historyEmpty:"No generated scripts yet.",
     use:"Use",
@@ -1151,6 +1159,8 @@ const I18N = {
     profileServer:"Servidor obrigatório",
     profileInServer:"Membro do servidor",
     profileNotInServer:"Não está no servidor",
+    profileRole:"Cargo",
+    profileNoRole:"Sem cargo",
     scriptsHistory:"Scripts Gerados",
     historyEmpty:"Ainda não há scripts gerados.",
     use:"Usar",
@@ -1697,6 +1707,16 @@ function openMyProfile() {
   const inServer = user.inServer === true;
   document.getElementById("profileServerStatus").textContent = inServer ? t("profileInServer") : t("profileNotInServer");
   document.getElementById("profileStatusDot").style.background = inServer ? "#22c55e" : "#f87171";
+
+  let roleText = t("profileNoRole");
+  if (user.role && String(user.role).trim()) {
+    roleText = String(user.role).trim();
+  } else if (Array.isArray(user.roles) && user.roles.length) {
+    roleText = user.roles.map(r => (typeof r === "string" ? r : (r && r.name) || "")).filter(Boolean).join(", ") || t("profileNoRole");
+  } else if (user.highestRole && String(user.highestRole).trim()) {
+    roleText = String(user.highestRole).trim();
+  }
+  document.getElementById("profileRole").textContent = roleText;
 
   const badgeRow = document.getElementById("profileBadgeRow");
   badgeRow.innerHTML = inServer
