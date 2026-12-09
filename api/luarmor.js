@@ -16,16 +16,34 @@ export default async function handler(req, res) {
 
   if (req.method === "OPTIONS") return res.status(204).end();
 
-  // GET ?id=xxx — browser sees private page; Roblox gets raw lua
+  // GET ?id=xxx — browser sees private page; Roblox/executor gets raw lua
   if (req.method === "GET") {
-    const id = String(req.query?.id || "").replace(/\.lua$/i, "").trim();
+    // id puede venir por query (?id=) o por path (/files/v4/loaders/ID.lua)
+    let id = String(req.query?.id || "").trim();
+    if (!id) {
+      const path = String(req.url || "");
+      const m = path.match(/\/(?:api\/)?(?:luarmor\/)?(?:files\/v4\/loaders\/)?([A-Za-z0-9_-]+)(?:\.lua)?(?:\?|$)/i);
+      if (m) id = m[1];
+    }
+    id = id.replace(/\.lua$/i, "").trim();
     if (!id) return res.status(400).send("-- missing id");
 
     const ua = String(req.headers["user-agent"] || "");
-    const accept = String(req.headers["accept"] || "");
-    const browser = /mozilla|chrome|safari|firefox|edge|opera/i.test(ua) || accept.includes("text/html");
+    const accept = String(req.headers["accept"] || "").toLowerCase();
+    // Solo tratar como navegador si es claramente un browser real
+    // (Roblox/executors no deben recibir HTML)
+    const isBrowser =
+      /mozilla|chrome|safari|firefox|edg|opera|opr\//i.test(ua) &&
+      (accept.includes("text/html") || accept.includes("application/xhtml") || accept === "" || accept.includes("*/*"));
 
-    if (browser) {
+    // Si pide explícitamente texto/lua o no parece browser → raw
+    const wantsRaw =
+      accept.includes("text/plain") ||
+      accept.includes("application/lua") ||
+      accept.includes("text/lua") ||
+      /roblox|httpget|wget|curl|python|lua/i.test(ua);
+
+    if (isBrowser && !wantsRaw) {
       const url = "https://api.luarmor.us/files/v4/loaders/" + id + ".lua";
       res.setHeader("Content-Type", "text/html; charset=utf-8");
       return res.status(200).send(`<!DOCTYPE html>
@@ -130,11 +148,23 @@ body{
     }
 
     try {
-      const r = await fetch("https://pastefy.app/" + encodeURIComponent(id) + "/raw");
+      const r = await fetch("https://pastefy.app/" + encodeURIComponent(id) + "/raw", {
+        headers: {
+          "User-Agent": "LuarmorUS-Proxy/1.0",
+          Accept: "text/plain,*/*",
+        },
+      });
       if (!r.ok) return res.status(404).send("-- not found");
-      const body = await r.text();
+      let body = await r.text();
+      // Evitar devolver HTML por error (si Pastefy redirige a página web)
+      if (/^\s*</.test(body) && /<html/i.test(body)) {
+        return res.status(502).send("-- invalid content");
+      }
+      // Quitar BOM si existe
+      if (body.charCodeAt(0) === 0xfeff) body = body.slice(1);
       res.setHeader("Content-Type", "text/plain; charset=utf-8");
-      res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+      res.setHeader("Cache-Control", "no-store");
+      res.setHeader("X-Content-Type-Options", "nosniff");
       return res.status(200).send(body);
     } catch {
       return res.status(502).send("-- fetch failed");
