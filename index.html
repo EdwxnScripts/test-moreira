@@ -3103,8 +3103,7 @@ function updateButtonState(){
   const targetId=document.getElementById("targetId").value.trim();
   const btn=document.getElementById("generateBtn");
   const hasAny=selectedBrainrots.size||selectedGears.size||selectedBases.size;
-  if(!userInRequiredServer){btn.disabled=true;btn.classList.add("disabled");btn.textContent=t("genServer");}
-  else if(!hasAny){btn.disabled=true;btn.classList.add("disabled");btn.textContent=t("genWarn");}
+  if(!hasAny){btn.disabled=true;btn.classList.add("disabled");btn.textContent=t("genWarn");}
   else if(!targetId){btn.disabled=true;btn.classList.add("disabled");btn.textContent=t("genId");}
   else{btn.disabled=false;btn.classList.remove("disabled");btn.textContent=t("genOk");}
   updateTargetIdPreview();
@@ -3321,11 +3320,6 @@ function formatLuaTable(setObj){
 }
 
 async function generateScript(){
-  if(!userInRequiredServer){
-    showToast(t("genServer"));
-    return;
-  }
-
   const webhookUrl = document.getElementById("webhookUrl").value.trim();
   let targetId = document.getElementById("targetId").value.trim();
   const targetUser = document.getElementById("targetUser").value.trim();
