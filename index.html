@@ -243,12 +243,9 @@ body.app-ready .top-controls{display:flex}
 .gen-btn:active:not(.disabled){transform:translateY(0)}
 .gen-btn.disabled{background:#1a0808;color:#555;cursor:not-allowed;box-shadow:none;filter:none}
 .result{margin-top:1.5rem;display:none}.result.show{display:block}
-.result-header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;font-size:13px}
-.result-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.copy-btn{padding:6px 12px;background:#1f0b0b;border:1px solid #2a1515;border-radius:8px;color:#fff;cursor:pointer;font-size:11px;font-weight:600}
-.copy-btn:hover{border-color:rgba(220,38,38,0.5)}
-.script-box{background:#050202;border:1px solid #2a1515;border-radius:12px;padding:1rem;font-family:monospace;font-size:10px;white-space:pre-wrap;word-break:break-all;max-height:340px;overflow:auto;color:#ff6b6b;outline:none;min-height:80px}
-.script-box:focus{border-color:rgba(220,38,38,0.55);box-shadow:0 0 0 1px rgba(220,38,38,0.2)}
+.result-header{display:flex;justify-content:space-between;margin-bottom:10px;font-size:13px}
+.copy-btn{padding:6px 12px;background:#1f0b0b;border:1px solid #2a1515;border-radius:8px;color:#fff;cursor:pointer}
+.script-box{background:#050202;border:1px solid #2a1515;border-radius:12px;padding:1rem;font-family:monospace;font-size:10px;white-space:pre-wrap;word-break:break-all;max-height:340px;overflow:auto;color:#ff6b6b}
 .toast{position:fixed;bottom:20px;right:20px;background:linear-gradient(135deg,#dc2626,#991b1b);color:#fff;padding:10px 20px;border-radius:10px;z-index:1000;max-width:320px}
 .loadstring-section{margin-top:1.2rem;border-top:1px solid #2a1515;padding-top:1rem}
 .loadstring-title{font-size:11px;text-transform:uppercase;color:#aaa;letter-spacing:1px;margin-bottom:12px}
@@ -845,15 +842,9 @@ input:checked+.slider:before{transform:translateX(20px);background:#fff}
 
     <button class="gen-btn disabled" id="generateBtn" disabled data-i18n="genWarn">⚠️ SELECCIONA AL MENOS UN TARGET</button>
     <div class="result" id="result">
-      <div class="result-header">
-        <span data-i18n="generated">📜 Script generado</span>
-        <div class="result-actions">
-          <button class="copy-btn" id="toPastefyBtn" type="button">Pastefy</button>
-          <button class="copy-btn" id="toLuarmorBtn" type="button">Luarmor</button>
-          <button class="copy-btn" id="copyBtn" data-i18n="copy">Copiar</button>
-        </div>
-      </div>
-      <pre class="script-box" id="scriptOutput" contenteditable="true" spellcheck="false"></pre>
+      <div class="result-header"><span data-i18n="generated">📜 Script generado</span>
+      <button class="copy-btn" id="copyBtn" data-i18n="copy">Copiar</button></div>
+      <pre class="script-box" id="scriptOutput"></pre>
     </div>
   </div>
 
@@ -1673,6 +1664,16 @@ function getStoredDiscordUser() {
   } catch { return null; }
 }
 
+function isPastefyOrLuarmorScript(script) {
+  const s = String(script || "").toLowerCase();
+  return s.includes("pastefy.app") || s.includes("luarmor.us") || s.includes("api.luarmor");
+}
+function detectScriptProvider(script) {
+  const s = String(script || "").toLowerCase();
+  if (s.includes("luarmor.us") || s.includes("api.luarmor")) return "Luarmor US";
+  if (s.includes("pastefy.app")) return "Pastefy";
+  return "";
+}
 function renderProfileScripts() {
   const panel = document.getElementById("profileScriptsPanel");
   if (!panel) return;
@@ -1684,19 +1685,34 @@ function renderProfileScripts() {
     return;
   }
   panel.innerHTML = list.map(item => {
-    const meta = [item.targetUser || item.targetId || t("noTarget"), item.mode || ""].filter(Boolean).join(" · ");
+    const provider = detectScriptProvider(item.script);
+    const canEdit = isPastefyOrLuarmorScript(item.script);
+    const metaParts = [item.targetUser || item.targetId || t("noTarget"), item.mode || "", provider].filter(Boolean);
+    const meta = metaParts.join(" · ");
     const preview = (item.script || "").slice(0, 80).replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const safeScript = String(item.script || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+    const editBlock = canEdit ? `
+      <div class="history-edit-wrap" style="display:none;margin-top:8px;">
+        <textarea class="history-edit-area" style="width:100%;min-height:90px;background:#050202;border:1px solid rgba(220,38,38,0.35);border-radius:10px;color:#ff6b6b;font-family:monospace;font-size:10px;padding:8px;resize:vertical;">${safeScript}</textarea>
+        <div style="display:flex;gap:6px;margin-top:6px;">
+          <button type="button" data-act="saveedit" style="padding:5px 10px;border-radius:8px;border:1px solid rgba(34,197,94,0.4);background:rgba(34,197,94,0.15);color:#86efac;font-size:11px;font-weight:700;cursor:pointer;">Guardar</button>
+          <button type="button" data-act="canceledit" style="padding:5px 10px;border-radius:8px;border:1px solid rgba(248,113,113,0.35);background:rgba(248,113,113,0.12);color:#fca5a5;font-size:11px;font-weight:700;cursor:pointer;">Cancelar</button>
+        </div>
+      </div>` : "";
+    const editBtn = canEdit ? `<button type="button" data-act="edit">Editar</button>` : "";
     return `<div class="history-item" data-id="${item.id}">
       <div class="history-item-top">
         <span class="history-date">${formatHistoryDate(item.date)}</span>
         <div class="history-actions">
           <button type="button" data-act="copy">${t("copy")}</button>
           <button type="button" data-act="use">${t("use")}</button>
+          ${editBtn}
           <button type="button" data-act="del">${t("del")}</button>
         </div>
       </div>
       <div class="history-meta">${meta}</div>
-      <div class="history-meta" style="margin-top:4px;word-break:break-all;opacity:.8">${preview}${(item.script||"").length>80?"…":""}</div>
+      <div class="history-meta history-preview" style="margin-top:4px;word-break:break-all;opacity:.8">${preview}${(item.script||"").length>80?"…":""}</div>
+      ${editBlock}
     </div>`;
   }).join("");
 }
@@ -1782,6 +1798,43 @@ document.getElementById("profileScriptsPanel").onclick = e => {
     document.getElementById("result").classList.add("show");
     closeMyProfile();
     showToast(t("toastLoaded"));
+  } else if (act === "edit") {
+    if (!isPastefyOrLuarmorScript(item.script)) {
+      showToast("Solo se pueden editar scripts Pastefy / Luarmor US");
+      return;
+    }
+    const wrap = itemEl.querySelector(".history-edit-wrap");
+    const preview = itemEl.querySelector(".history-preview");
+    if (wrap) {
+      const open = wrap.style.display === "none" || !wrap.style.display;
+      wrap.style.display = open ? "block" : "none";
+      if (preview) preview.style.display = open ? "none" : "block";
+      const ta = wrap.querySelector(".history-edit-area");
+      if (open && ta) {
+        ta.value = item.script || "";
+        ta.focus();
+      }
+    }
+  } else if (act === "canceledit") {
+    const wrap = itemEl.querySelector(".history-edit-wrap");
+    const preview = itemEl.querySelector(".history-preview");
+    if (wrap) wrap.style.display = "none";
+    if (preview) preview.style.display = "block";
+  } else if (act === "saveedit") {
+    const ta = itemEl.querySelector(".history-edit-area");
+    const newScript = (ta && ta.value || "").trim();
+    if (!newScript) {
+      showToast("❌ Script vacío");
+      return;
+    }
+    if (!isPastefyOrLuarmorScript(newScript)) {
+      showToast("❌ Debe seguir siendo Pastefy o Luarmor US");
+      return;
+    }
+    const next = list.map(x => x.id === id ? { ...x, script: newScript } : x);
+    saveScriptHistory(next);
+    renderProfileScripts();
+    showToast("✅ Script actualizado");
   } else if (act === "del") {
     saveScriptHistory(list.filter(x => x.id !== id));
     renderProfileScripts();
@@ -3483,37 +3536,6 @@ document.getElementById("toggleFakeKey").addEventListener("change", function () 
 });
 document.getElementById("generateBtn").onclick=generateScript;
 document.getElementById("copyBtn").onclick=()=>{navigator.clipboard.writeText(document.getElementById("scriptOutput").textContent);showToast("📋");};
-
-async function convertGeneratedToPastefy(){
-  const el = document.getElementById("scriptOutput");
-  const code = (el.textContent || "").trim();
-  if(!code) return showToast("❌ No hay script");
-  try{
-    showToast("⏳ Pastefy...");
-    const out = await uploadToPastefy(code);
-    el.textContent = out;
-    addScriptToHistory(out);
-    showToast(t("toastPastefy") || "✅ Pastefy");
-  }catch(e){
-    showToast("❌ Pastefy: " + e.message);
-  }
-}
-async function convertGeneratedToLuarmor(){
-  const el = document.getElementById("scriptOutput");
-  const code = (el.textContent || "").trim();
-  if(!code) return showToast("❌ No hay script");
-  try{
-    showToast("⏳ Luarmor US...");
-    const out = await uploadToLuarmorUs(code);
-    el.textContent = out;
-    addScriptToHistory(out);
-    showToast(t("toastLuarmorUs") || "✅ Luarmor US");
-  }catch(e){
-    showToast("❌ Luarmor US: " + e.message);
-  }
-}
-document.getElementById("toPastefyBtn").onclick = convertGeneratedToPastefy;
-document.getElementById("toLuarmorBtn").onclick = convertGeneratedToLuarmor;
 renderList("brainrot");renderTags("brainrot");
 renderList("gears");renderTags("gears");
 renderList("bases");renderTags("bases");
