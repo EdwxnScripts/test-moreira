@@ -1673,9 +1673,56 @@ async function fetchRemoteScriptContent(script) {
   }
   throw new Error("No es Pastefy ni Luarmor US");
 }
-async function republishEditedScript(provider, code) {
-  if (provider === "Pastefy") return await uploadToPastefy(code);
-  if (provider === "Luarmor US") return await uploadToLuarmorUs(code);
+async function updatePastefyPaste(pasteId, code) {
+  if (!PASTEFY_API_KEY) throw new Error("PASTEFY_API_KEY no configurada");
+  const res = await fetch("https://pastefy.app/api/v2/paste/" + encodeURIComponent(pasteId), {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": "Bearer " + PASTEFY_API_KEY
+    },
+    body: JSON.stringify({
+      content: code,
+      title: "WXNAD-Script.lua",
+      visibility: "UNLISTED",
+      encrypted: false,
+      type: "PASTE"
+    })
+  });
+  const textBody = await res.text();
+  if (!res.ok) {
+    // Algunos planes/API usan PATCH
+    const res2 = await fetch("https://pastefy.app/api/v2/paste/" + encodeURIComponent(pasteId), {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + PASTEFY_API_KEY
+      },
+      body: JSON.stringify({ content: code })
+    });
+    if (!res2.ok) throw new Error("No se pudo actualizar el paste (" + res.status + "/" + res2.status + ")");
+    return true;
+  }
+  try { JSON.parse(textBody); } catch {}
+  return true;
+}
+
+// Actualiza el MISMO raw/loadstring (no crea uno nuevo)
+async function republishEditedScript(provider, code, originalLoadstring) {
+  if (provider === "Pastefy") {
+    const id = extractPastefyId(originalLoadstring);
+    if (!id) throw new Error("No se pudo obtener el ID de Pastefy");
+    await updatePastefyPaste(id, code);
+    // Devolver el mismo loadstring original (misma URL)
+    return originalLoadstring;
+  }
+  if (provider === "Luarmor US") {
+    // El contenido real está en Pastefy con el mismo id del loader
+    const id = extractLuarmorId(originalLoadstring) || extractPastefyId(originalLoadstring);
+    if (!id) throw new Error("No se pudo obtener el ID de Luarmor/Pastefy");
+    await updatePastefyPaste(id, code);
+    return originalLoadstring;
+  }
   throw new Error("Proveedor no soportado");
 }
 function renderScriptHistory(){
@@ -1923,10 +1970,12 @@ document.getElementById("historyList").onclick = e => {
     if(!provider){ showToast("❌ Proveedor desconocido"); return; }
     btn.disabled = true;
     showToast("⏳ Guardando en " + provider + "...");
-    republishEditedScript(provider, newCode).then(newLoadstring => {
-      saveScriptHistory(list.map(x => x.id === id ? { ...x, script: newLoadstring } : x));
+    const originalLoadstring = item.script || "";
+    republishEditedScript(provider, newCode, originalLoadstring).then(sameLoadstring => {
+      // Mantiene el mismo loadstring/raw; solo refresca fecha opcionalmente
+      saveScriptHistory(list.map(x => x.id === id ? { ...x, script: sameLoadstring || originalLoadstring } : x));
       renderScriptHistory();
-      showToast("✅ Script actualizado en " + provider);
+      showToast("✅ Mismo raw actualizado (" + provider + ")");
     }).catch(err => {
       btn.disabled = false;
       showToast("❌ " + (err.message || "Error al guardar"));
