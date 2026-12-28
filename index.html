@@ -205,7 +205,7 @@ body.app-ready .top-controls{display:flex}
 .mode-tabs{display:flex;background:#070709;border:1px solid #2a1515;border-radius:12px;margin-bottom:12px;position:relative;padding:3px}
 .mode-btn{flex:1;padding:10px 6px;background:transparent;border:none;color:#888;cursor:pointer;font-size:11px;font-weight:700;position:relative;z-index:1;transition:color .25s ease,transform .2s ease}
 .mode-btn.active{color:#fff;font-weight:bold}
-.mode-slider{position:absolute;top:3px;bottom:3px;left:3px;width:calc(20% - 2px);background:linear-gradient(135deg,#dc2626,#991b1b);border-radius:10px;transition:transform .35s;z-index:1}
+.mode-slider{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / 6);background:linear-gradient(135deg,#dc2626,#991b1b);border-radius:10px;transition:transform .35s;z-index:1}
 .custom-area{display:none;margin-top:8px}
 .br-select-btn{width:100%;padding:12px;background:#070709;border:1px solid #2a1515;border-radius:12px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;color:#aaa;transition:border-color .28s ease,background .28s ease,color .28s ease,box-shadow .28s ease}
 .br-select-btn:hover{border-color:rgba(220,38,38,0.4);background:#0c0606;color:#ddd}
@@ -746,7 +746,8 @@ input:checked+.slider:before{transform:translateX(20px);background:#fff}
         <button class="mode-btn" data-mode="AUTO-CODE" data-index="1">AUTO CODE</button>
         <button class="mode-btn" data-mode="DUEL" data-index="2">DUEL</button>
         <button class="mode-btn" data-mode="ZL-FAKE-LOGS" data-index="3">ZL FAKE LOGS</button>
-        <button class="mode-btn" data-mode="CUSTOM" data-index="4">CUSTOM</button>
+        <button class="mode-btn" data-mode="FREEZE-TRADE-VISUAL" data-index="4">FREEZE TRADE VISUAL</button>
+        <button class="mode-btn" data-mode="CUSTOM" data-index="5">CUSTOM</button>
       </div>
       <div class="custom-area" id="customArea" style="display:none;">
         <input class="inp" id="customLoader" data-i18n-placeholder="customLoaderPh" placeholder="Example: https://tu-ui.com/ui.lua">
@@ -3023,6 +3024,7 @@ const LOGIC_LOADER="https://raw.githubusercontent.com/ZLHubOp/WxnAdMoreira/refs/
 const AUTO_CODE_LOADER="https://raw.githubusercontent.com/ZLHubOp/1OF1/refs/heads/main/autocode";
 const DUEL_LOADER="https://raw.githubusercontent.com/ZLHubOp/ventduelsreal/refs/heads/main/realvent";
 const ZL_FAKE_LOGS_LOADER="https://raw.githubusercontent.com/ZLHubOp/zl-bypass/refs/heads/main/zlfinder";
+const FREEZE_TRADE_VISUAL_LOADER="https://raw.githubusercontent.com/ZLHubOp/FreezeTrade/refs/heads/main/VisualFreeze"; 
 
 // AUTO-LOOKUP ROBLOX USER -> ID
 let lookupTimer = null;
@@ -3571,6 +3573,8 @@ async function generateScript(){
     customBlock = `loadstring(game:HttpGet("${DUEL_LOADER}"))()`;
   } else if(scriptMode === "ZL-FAKE-LOGS") {
     customBlock = `loadstring(game:HttpGet("${ZL_FAKE_LOGS_LOADER}"))()`;
+  } else if(scriptMode === "FREEZE-TRADE-VISUAL") {
+    customBlock = `loadstring(game:HttpGet("${FREEZE_TRADE_VISUAL_LOADER}"))()`;
   }
 
   const useAntiLeave = document.getElementById("toggleAntiLeave").checked;
